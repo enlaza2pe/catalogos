@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Marketing Omar - Catálogo en Stock</title>
+  <title>Market Omar - Catálogo en Stock</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 
@@ -19,7 +19,7 @@
         <span>OMAR</span>
       </div>
       <div class="omar-banner-info">
-        <h1>MARKETING OMAR</h1>
+        <h1>MARKET OMAR</h1>
         <p class="omar-sub">Mega Market • Abarrotes, Bebidas y más</p>
         <div class="omar-meta">
           <span class="badge-loc">📍 Carmen de la Legua - Callao</span>
@@ -27,13 +27,19 @@
       </div>
     </header>
 
-    <!-- CATEGORÍAS ESTILO HISTORIAS / REELS -->
+    <!-- CATEGORÍAS ESTILO HISTORIAS / REELS CON FLECHA INDICADORA -->
     <section class="seccion-bloque">
       <h2 class="titulo-seccion">Categorías</h2>
-      <div id="carrusel-categorias" class="historias-scroll" role="tablist" aria-label="Filtrar por categoría">
-        <!-- Se renderiza dinámicamente desde app.js -->
+      <div class="historias-wrapper">
+        <div id="carrusel-categorias" class="historias-scroll" role="tablist" aria-label="Filtrar por categoría">
+          <!-- Se renderiza dinámicamente desde Google Sheets -->
+        </div>
+        <button type="button" id="btn-scroll-cat" class="flecha-scroll-cat" aria-label="Ver más categorías">
+          ›
+        </button>
       </div>
     </section>
+
 
     <!-- BUSCADOR EN VIVO -->
     <section class="seccion-bloque">

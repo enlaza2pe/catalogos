@@ -7,47 +7,33 @@
 // 1. CONFIGURACIÓN DEL GOOGLE SHEET DE OMAR
 // =========================================================================
 const GOOGLE_SHEET_ID = "1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00";
-const NOMBRE_HOJA = "Hoja 1";
+const HOJA_PRODUCTOS = "Hoja 1";
+const HOJA_CATEGORIAS = "Categorias";
 
 // Dominio armado por partes para evitar recortes al copiar: https://google.com...
 const DOMINIO_SHEETS = "https://" + "docs." + "google.com";
-const SHEET_URL = `${DOMINIO_SHEETS}/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(NOMBRE_HOJA)}`;
+//const SHEET_URL = `${DOMINIO_SHEETS}/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(NOMBRE_HOJA)}`;
+const URL_PRODUCTOS = `${DOMINIO_SHEETS}/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(HOJA_PRODUCTOS)}`;
+const URL_CATEGORIAS = `${DOMINIO_SHEETS}/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(HOJA_CATEGORIAS)}`;
 
-// Namespace SVG armado por partes: http://w3.org
+
+// Solo un respaldo transparente por si falla algún enlace de imagen externa
 const XMLNS_SVG = "http://" + "www." + "w3.org" + "/2000/svg";
 
 const crearIconoSvg = (emoji, fondo) =>
   "data:image/svg+xml;utf8," +
   encodeURIComponent(
     `<svg xmlns="${XMLNS_SVG}" width="80" height="80" viewBox="0 0 80 80">
-      <rect width="80" height="80" rx="14" fill="${fondo}"/>
+      <rect width="80" height="80" rx="20" fill="${fondo}"/>
       <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="38">${emoji}</text>
     </svg>`
   );
 
+  const IMAGEN_GENERICA = "data:image/svg+xml;utf8," + encodeURIComponent(
+  `<svg xmlns="${XMLNS_SVG}" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="20" fill="#F3F4F6"/></svg>`
+);
 
-// =========================================================================
-// 2. CATEGORÍAS ESTILO HISTORIAS (Coinciden con tu Google Sheet)
-// =========================================================================
-const CATEGORIAS_LISTA = [
-  { id: "Todos", nombre: "Todos", img: crearIconoSvg("🛒", "#FEF3C7") },
-  { id: "Bebidas", nombre: "Bebidas", img: crearIconoSvg("🥤", "#DBEAFE") },
-  { id: "Limpieza", nombre: "Limpieza", img: crearIconoSvg("🧴", "#DCFCE7") },
-  { id: "Lácteos y huevos", nombre: "Lácteos y huevos", img: crearIconoSvg("🥛", "#FEF9C3") },
-  { id: "Panes", nombre: "Panes", img: crearIconoSvg("🥖", "#FFEDD5") },
-  { id: "Despensa", nombre: "Despensa", img: crearIconoSvg("🌾", "#F3E8FF") },
-  { id: "Congelados", nombre: "Congelados", img: crearIconoSvg("🧊", "#E0F2FE") }
-];
-
-// Datos de respaldo mientras Omar llena productos en su Google Sheet
-const IMAGEN_GENERICA = crearIconoSvg("📦", "#F3F4F6");
-
-const DATOS_DEMO = [
-  { categoria: "Bebidas", nombre: "Gaseosa Inca Kola 1.5L", precio: 5.50, stock: 24, imagen: crearIconoSvg("🟡", "#FEF9C3") },
-  { categoria: "Bebidas", nombre: "Gaseosa Coca-Cola 1.5L", precio: 5.50, stock: 32, imagen: crearIconoSvg("🥤", "#FEE2E2") },
-  { categoria: "Bebidas", nombre: "Agua Mineral San Luis 2.5L", precio: 2.80, stock: 40, imagen: crearIconoSvg("💧", "#E0F2FE") },
-  { categoria: "Despensa", nombre: "Aceite Vegetal Primor 1L", precio: 8.90, stock: 18, imagen: crearIconoSvg("🫙", "#FEF3C7") }
-];
+let categoriasLista = [];
 let productosInventario = [];
 let categoriaSeleccionada = "Todos";
 let textoBusqueda = "";
@@ -55,58 +41,91 @@ let textoBusqueda = "";
 // =========================================================================
 // 3. INICIALIZACIÓN Y LECTURA DE GOOGLE SHEETS
 // =========================================================================
-document.addEventListener("DOMContentLoaded", () => {
-  renderizarHistorias();
+document.addEventListener("DOMContentLoaded", async () => {
   configurarBuscador();
-  cargarProductosDesdeGoogleSheet();
+  configurarScrollFlecha();
+  await Promise.all([
+    cargarCategoriasDesdeGoogleSheet(),
+    cargarProductosDesdeGoogleSheet()
+  ]);
 });
 
-async function cargarProductosDesdeGoogleSheet() {
-  if (GOOGLE_SHEET_ID === "REEMPLAZAR_CON_EL_ID_DE_GOOGLE_SHEET") {
-    productosInventario = DATOS_DEMO;
-    aplicarFiltros();
-    return;
-  }
-
+// =========================================================================
+// 3. LECTURA DE CATEGORÍAS E IMÁGENES DIRECTO DESDE LA PESTAÑA "Categorias"
+// =========================================================================
+async function cargarCategoriasDesdeGoogleSheet() {
   try {
-    const respuesta = await fetch(SHEET_URL);
+    const respuesta = await fetch(URL_CATEGORIAS);
     const texto = await respuesta.text();
-    // Google devuelve JSON envuelto en google.visualization.Query.setResponse(...)
     const jsonLimpio = JSON.parse(texto.substring(47).slice(0, -2));
-    const filas = jsonLimpio.table.rows;
+    const filas = jsonLimpio.table.rows || [];
 
-    productosInventario = filas.map(fila => {
+    categoriasLista = filas.map(fila => {
       const celdas = fila.c || [];
-      return {
-        categoria: celdas[0]?.v ? String(celdas[0].v).trim() : "Despensa",
-        nombre: celdas[1]?.v ? String(celdas[1].v).trim() : "Producto sin nombre",
-        precio: celdas[2]?.v ? parseFloat(celdas[2].v) : 0,
-        stock: celdas[3]?.v !== null && celdas[3]?.v !== undefined ? parseInt(celdas[3].v, 10) : 0,
-        imagen: celdas[4]?.v ? String(celdas[4].v).trim() : "https://flaticon.com"
-      };
-    }).filter(p => p.nombre !== "Producto sin nombre" && p.nombre.toLowerCase() !== "nombre");
+      const nombre = celdas[0]?.v ? String(celdas[0].v).trim() : "";
+      const img = celdas[1]?.v ? String(celdas[1].v).trim() : "";
+      return { id: nombre, nombre: nombre, img: img };
+    }).filter(c => c.nombre && c.nombre.toLowerCase() !== "nombre");
 
-    aplicarFiltros();
+    // Si Omar aún no agrega una fila llamada "Todos" con su foto en la hoja,
+    // usamos la primera imagen disponible o un ícono neutro para que pueda volver a ver todo.
+    const tieneTodos = categoriasLista.some(c => c.nombre.toLowerCase() === "todos");
+    if (!tieneTodos && categoriasLista.length > 0) {
+      categoriasLista.unshift({
+        id: "Todos",
+        nombre: "Todos",
+        img: categoriasLista[0].img
+      });
+    }
+
+    renderizarHistorias();
   } catch (error) {
-    console.error("Error leyendo Google Sheet:", error);
-    productosInventario = DATOS_DEMO;
-    aplicarFiltros();
+    console.error("Error leyendo pestaña Categorias de Google Sheet:", error);
   }
 }
 
 // =========================================================================
-// 4. RENDERIZADO DE HISTORIAS Y PRODUCTOS
+// 4. LECTURA DE PRODUCTOS DESDE "Hoja 1"
+// =========================================================================
+async function cargarProductosDesdeGoogleSheet() {
+  try {
+    const respuesta = await fetch(URL_PRODUCTOS);
+    const texto = await respuesta.text();
+    const jsonLimpio = JSON.parse(texto.substring(47).slice(0, -2));
+    const filas = jsonLimpio.table.rows || [];
+
+    productosInventario = filas.map(fila => {
+      const celdas = fila.c || [];
+      return {
+        categoria: celdas[0]?.v ? String(celdas[0].v).trim() : "",
+        nombre: celdas[1]?.v ? String(celdas[1].v).trim() : "",
+        precio: celdas[2]?.v ? parseFloat(celdas[2].v) : 0,
+        stock: celdas[3]?.v !== null && celdas[3]?.v !== undefined ? parseInt(celdas[3].v, 10) : 0,
+        imagen: celdas[4]?.v ? String(celdas[4].v).trim() : IMAGEN_GENERICA
+      };
+    }).filter(p => p.nombre && p.nombre.toLowerCase() !== "nombre");
+
+    aplicarFiltros();
+  } catch (error) {
+    console.error("Error leyendo productos de Google Sheet:", error);
+    document.getElementById("grid-productos").innerHTML =
+      `<p class="estado-mensaje">No se pudo cargar el inventario en este momento.</p>`;
+  }
+}
+
+// =========================================================================
+// 5. RENDERIZADO DE HISTORIAS Y FLECHA DE SCROLL
 // =========================================================================
 function renderizarHistorias() {
   const contenedor = document.getElementById("carrusel-categorias");
-  contenedor.innerHTML = CATEGORIAS_LISTA.map(cat => `
+  contenedor.innerHTML = categoriasLista.map(cat => `
     <button type="button" 
-            class="historia-item ${cat.id === categoriaSeleccionada ? 'active' : ''}" 
+            class="historia-item ${cat.id.toLowerCase() === categoriaSeleccionada.toLowerCase() ? 'active' : ''}" 
             data-cat="${cat.id}"
             role="tab"
-            aria-selected="${cat.id === categoriaSeleccionada}">
+            aria-selected="${cat.id.toLowerCase() === categoriaSeleccionada.toLowerCase()}">
       <div class="historia-thumb">
-        <img src="${cat.img}" alt="${cat.nombre}" loading="lazy">
+        <img src="${cat.img}" alt="${cat.nombre}" loading="lazy" onerror="this.src=IMAGEN_GENERICA">
       </div>
       <span class="historia-label">${cat.nombre}</span>
     </button>
@@ -116,15 +135,44 @@ function renderizarHistorias() {
     btn.addEventListener("click", () => {
       categoriaSeleccionada = btn.dataset.cat;
       document.querySelectorAll(".historia-item").forEach(el => {
-        const esActiva = el.dataset.cat === categoriaSeleccionada;
+        const esActiva = el.dataset.cat.toLowerCase() === categoriaSeleccionada.toLowerCase();
         el.classList.toggle("active", esActiva);
         el.setAttribute("aria-selected", String(esActiva));
       });
       aplicarFiltros();
     });
   });
+
+  setTimeout(actualizarVisibilidadFlecha, 100);
 }
 
+
+function configurarScrollFlecha() {
+  const carrusel = document.getElementById("carrusel-categorias");
+  const btnFlecha = document.getElementById("btn-scroll-cat");
+  if (!carrusel || !btnFlecha) return;
+
+  btnFlecha.addEventListener("click", () => {
+    carrusel.scrollBy({ left: 180, behavior: "smooth" });
+  });
+
+  carrusel.addEventListener("scroll", actualizarVisibilidadFlecha);
+  window.addEventListener("resize", actualizarVisibilidadFlecha);
+}
+
+function actualizarVisibilidadFlecha() {
+  const carrusel = document.getElementById("carrusel-categorias");
+  const btnFlecha = document.getElementById("btn-scroll-cat");
+  if (!carrusel || !btnFlecha) return;
+
+  const llegoAlFinal = carrusel.scrollLeft + carrusel.clientWidth >= carrusel.scrollWidth - 8;
+  btnFlecha.classList.toggle("oculta", llegoAlFinal);
+}
+
+
+// =========================================================================
+// 6. BUSCADOR Y FILTROS EN VIVO
+// =========================================================================
 function configurarBuscador() {
   const input = document.getElementById("input-busqueda");
   input.addEventListener("input", (e) => {
@@ -135,16 +183,15 @@ function configurarBuscador() {
 
 function aplicarFiltros() {
   const filtrados = productosInventario.filter(prod => {
-    const coincideCat = categoriaSeleccionada === "Todos" || 
+    const coincideCat = categoriaSeleccionada.toLowerCase() === "todos" || 
                         prod.categoria.toLowerCase() === categoriaSeleccionada.toLowerCase();
     const coincideTexto = !textoBusqueda || 
                           prod.nombre.toLowerCase().includes(textoBusqueda);
     return coincideCat && coincideTexto;
   });
 
-  // Actualizar subtítulo y contador
   document.getElementById("subtitulo-filtro").textContent = 
-    categoriaSeleccionada === "Todos" ? "Todos los productos" : categoriaSeleccionada;
+    categoriaSeleccionada.toLowerCase() === "todos" ? "Todos los productos" : categoriaSeleccionada;
   document.getElementById("contador-productos").textContent = 
     `${filtrados.length} ${filtrados.length === 1 ? 'producto' : 'productos'}`;
 
@@ -170,7 +217,6 @@ function renderizarGrilla(lista) {
       <article class="producto-card">
         <div class="producto-img-wrap">
           <img src="${prod.imagen}" alt="${prod.nombre}" loading="lazy" onerror="this.src=IMAGEN_GENERICA">
-
         </div>
         <div class="producto-info">
           <h4 class="producto-nombre" title="${prod.nombre}">${prod.nombre}</h4>
