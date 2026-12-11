@@ -3,32 +3,54 @@
 // Reemplaza el ID por el de la hoja de Google Sheets de Omar
 // =========================================================================
 //const GOOGLE_SHEET_ID = "https://docs.google.com/spreadsheets/d/1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00/edit?gid=0#gid=0";
+// =========================================================================
+// 1. CONFIGURACIÓN DEL GOOGLE SHEET DE OMAR
+// =========================================================================
 const GOOGLE_SHEET_ID = "1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00";
 const NOMBRE_HOJA = "Hoja 1";
 
-const SHEET_URL = "https://google.com" + GOOGLE_SHEET_ID + "/gviz/tq?tqx=out:json&sheet=" + encodeURIComponent(NOMBRE_HOJA);
+// Ruta oficial de Google Sheets (con https://google.com)
+const SHEET_URL = [
+  "https://google.com",
+  "spreadsheets",
+  "d",
+  GOOGLE_SHEET_ID,
+  "gviz",
+  "tq?tqx=out:json&sheet=" + encodeURIComponent(NOMBRE_HOJA)
+].join("/");
+
+// Helper para generar íconos limpios en SVG sin depender de enlaces externos
+const crearIconoSvg = (emoji, fondo) =>
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    `<svg xmlns="http://w3.org" width="80" height="80" viewBox="0 0 80 80">
+      <rect width="80" height="80" rx="14" fill="${fondo}"/>
+      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="38">${emoji}</text>
+    </svg>`
+  );
 
 // =========================================================================
-// 2. CATEGORÍAS ESTILO HISTORIAS (Basadas en la imagen aprobada)
+// 2. CATEGORÍAS ESTILO HISTORIAS (Coinciden con tu Google Sheet)
 // =========================================================================
 const CATEGORIAS_LISTA = [
-  { id: "Todos", nombre: "Todos", img: "https://flaticon.com" },
-  { id: "Bebidas", nombre: "Bebidas", img: "https://flaticon.com" },
-  { id: "Limpieza", nombre: "Limpieza", img: "https://flaticon.com" },
-  { id: "Lácteos y huevos", nombre: "Lácteos y huevos", img: "https://flaticon.com" },
-  { id: "Panadería", nombre: "Panadería", img: "https://flaticon.com" },
-  { id: "Despensa", nombre: "Despensa", img: "https://flaticon.com" },
-  { id: "Congelados", nombre: "Congelados", img: "https://flaticon.com" }
+  { id: "Todos", nombre: "Todos", img: crearIconoSvg("🛒", "#FEF3C7") },
+  { id: "Bebidas", nombre: "Bebidas", img: crearIconoSvg("🥤", "#DBEAFE") },
+  { id: "Limpieza", nombre: "Limpieza", img: crearIconoSvg("🧴", "#DCFCE7") },
+  { id: "Lácteos y huevos", nombre: "Lácteos y huevos", img: crearIconoSvg("🥛", "#FEF9C3") },
+  { id: "Panes", nombre: "Panes", img: crearIconoSvg("🥖", "#FFEDD5") },
+  { id: "Despensa", nombre: "Despensa", img: crearIconoSvg("🌾", "#F3E8FF") },
+  { id: "Congelados", nombre: "Congelados", img: crearIconoSvg("🧊", "#E0F2FE") }
 ];
 
-// Datos de respaldo mientras Omar llena su Google Sheet por primera vez
+// Datos de respaldo mientras Omar llena productos en su Google Sheet
+const IMAGEN_GENERICA = crearIconoSvg("📦", "#F3F4F6");
+
 const DATOS_DEMO = [
-  { categoria: "Bebidas", nombre: "Gaseosa Inca Kola 1.5L", precio: 5.50, stock: 24, imagen: "https://vteximg.com.br" },
-  { categoria: "Bebidas", nombre: "Gaseosa Coca-Cola 1.5L", precio: 5.50, stock: 32, imagen: "https://vteximg.com.br" },
-  { categoria: "Bebidas", nombre: "Agua Mineral San Luis 2.5L", precio: 2.80, stock: 40, imagen: "https://vteximg.com.br" },
-  { categoria: "Despensa", nombre: "Aceite Vegetal Primor 1L", precio: 8.90, stock: 18, imagen: "https://vteximg.com.br" }
+  { categoria: "Bebidas", nombre: "Gaseosa Inca Kola 1.5L", precio: 5.50, stock: 24, imagen: crearIconoSvg("🟡", "#FEF9C3") },
+  { categoria: "Bebidas", nombre: "Gaseosa Coca-Cola 1.5L", precio: 5.50, stock: 32, imagen: crearIconoSvg("🥤", "#FEE2E2") },
+  { categoria: "Bebidas", nombre: "Agua Mineral San Luis 2.5L", precio: 2.80, stock: 40, imagen: crearIconoSvg("💧", "#E0F2FE") },
+  { categoria: "Despensa", nombre: "Aceite Vegetal Primor 1L", precio: 8.90, stock: 18, imagen: crearIconoSvg("🫙", "#FEF3C7") }
 ];
-
 let productosInventario = [];
 let categoriaSeleccionada = "Todos";
 let textoBusqueda = "";
@@ -150,8 +172,8 @@ function renderizarGrilla(lista) {
     return `
       <article class="producto-card">
         <div class="producto-img-wrap">
-          <img src="${prod.imagen}" alt="${prod.nombre}" loading="lazy" 
-               onerror="this.src='https://flaticon.com'">
+          <img src="${prod.imagen}" alt="${prod.nombre}" loading="lazy" onerror="this.src=IMAGEN_GENERICA">
+
         </div>
         <div class="producto-info">
           <h4 class="producto-nombre" title="${prod.nombre}">${prod.nombre}</h4>
