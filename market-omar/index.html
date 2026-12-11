@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marketing Omar - Catálogo en Stock</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <main class="tienda-wrapper">
+    <!-- BANNER PRINCIPAL DEL COMERCIO -->
+    <header class="omar-banner">
+      <div class="omar-logo-circle">
+        <!-- Reemplaza el src por el logo oficial de Omar cuando lo subas -->
+        <img src="https://flaticon.com" alt="Logo Omar" onerror="this.style.display='none'">
+        <span>OMAR</span>
+      </div>
+      <div class="omar-banner-info">
+        <h1>MARKETING OMAR</h1>
+        <p class="omar-sub">Mega Market • Abarrotes, Bebidas y más</p>
+        <div class="omar-meta">
+          <span class="badge-loc">📍 Carmen de la Legua - Callao</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- CATEGORÍAS ESTILO HISTORIAS / REELS -->
+    <section class="seccion-bloque">
+      <h2 class="titulo-seccion">Categorías</h2>
+      <div id="carrusel-categorias" class="historias-scroll" role="tablist" aria-label="Filtrar por categoría">
+        <!-- Se renderiza dinámicamente desde app.js -->
+      </div>
+    </section>
+
+    <!-- BUSCADOR EN VIVO -->
+    <section class="seccion-bloque">
+      <h2 class="titulo-seccion">Productos en Stock</h2>
+      <div class="buscador-box">
+        <span class="buscador-icon">🔍</span>
+        <input type="search" id="input-busqueda" placeholder="Buscar en Supermarket Omar..." autocomplete="off">
+      </div>
+    </section>
+
+    <!-- GRILLA DE PRODUCTOS -->
+    <section class="seccion-bloque">
+      <div class="header-resultados">
+        <h3 id="subtitulo-filtro" class="titulo-seccion">Todos los productos</h3>
+        <span id="contador-productos" class="contador-pill">0 productos</span>
+      </div>
+
+      <div id="grid-productos" class="productos-grid">
+        <p class="estado-mensaje">Cargando inventario en vivo...</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    function notificarAlturaPadre() {
+      const altura = document.documentElement.scrollHeight;
+      window.parent.postMessage({
+        tipo: "ajustarAlturaCatalogo",
+        altura: altura
+      }, "*");
+    }
+
+    // Envía la altura al cargar, al cambiar tamaño y cada vez que se filtren productos en el DOM
+    window.addEventListener("load", notificarAlturaPadre);
+    window.addEventListener("resize", notificarAlturaPadre);
+    new ResizeObserver(notificarAlturaPadre).observe(document.body);
+  </script>
+
+</body>
+
+</html>
