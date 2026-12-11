@@ -29,7 +29,7 @@ const crearIconoSvg = (emoji, fondo) =>
     </svg>`
   );
 
-  const IMAGEN_GENERICA = "data:image/svg+xml;utf8," + encodeURIComponent(
+const IMAGEN_GENERICA = "data:image/svg+xml;utf8," + encodeURIComponent(
   `<svg xmlns="${XMLNS_SVG}" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="20" fill="#F3F4F6"/></svg>`
 );
 
@@ -143,7 +143,14 @@ function renderizarHistorias() {
 
   contenedor.querySelectorAll(".historia-item").forEach(btn => {
     btn.addEventListener("click", () => {
-      // Si toca la misma categoría que ya estaba activa, vuelve a mostrar "Todos"
+      // Limpiar el buscador si había algo escrito
+      const input = document.getElementById("input-busqueda");
+      if (input && input.value !== "") {
+        input.value = "";
+        textoBusqueda = "";
+      }
+
+      // Si toca la misma categoría activa, la desmarca y muestra todo
       if (categoriaSeleccionada.toLowerCase() === btn.dataset.cat.toLowerCase()) {
         categoriaSeleccionada = "Todos";
       } else {
@@ -158,6 +165,7 @@ function renderizarHistorias() {
       aplicarFiltros();
     });
   });
+
 
   setTimeout(actualizarVisibilidadFlecha, 100);
 }
@@ -188,26 +196,46 @@ function actualizarVisibilidadFlecha() {
 // =========================================================================
 // 6. BUSCADOR Y FILTROS EN VIVO
 // =========================================================================
+// 1. Reemplaza configurarBuscador() por este:
 function configurarBuscador() {
   const input = document.getElementById("input-busqueda");
+
+  const resetearCategoriaAlBuscar = () => {
+    if (categoriaSeleccionada.toLowerCase() !== "todos") {
+      categoriaSeleccionada = "Todos";
+      document.querySelectorAll(".historia-item").forEach(el => {
+        el.classList.remove("active");
+        el.setAttribute("aria-selected", "false");
+      });
+    }
+  };
+
+  // Al tocar el input o empezar a escribir, quita el filtro de categoría y busca en toda la tienda
+  input.addEventListener("focus", () => {
+    resetearCategoriaAlBuscar();
+    aplicarFiltros();
+  });
+
   input.addEventListener("input", (e) => {
+    resetearCategoriaAlBuscar();
     textoBusqueda = e.target.value.toLowerCase().trim();
     aplicarFiltros();
   });
 }
 
+
 function aplicarFiltros() {
   const filtrados = productosInventario.filter(prod => {
-    const coincideCat = categoriaSeleccionada.toLowerCase() === "todos" || 
-                        prod.categoria.toLowerCase() === categoriaSeleccionada.toLowerCase();
-    const coincideTexto = !textoBusqueda || 
-                          prod.nombre.toLowerCase().includes(textoBusqueda);
+    const coincideCat = categoriaSeleccionada.toLowerCase() === "todos" ||
+      prod.categoria.toLowerCase() === categoriaSeleccionada.toLowerCase();
+    const coincideTexto = !textoBusqueda ||
+      prod.nombre.toLowerCase().includes(textoBusqueda);
     return coincideCat && coincideTexto;
   });
 
-  document.getElementById("subtitulo-filtro").textContent = 
+  document.getElementById("subtitulo-filtro").textContent =
     categoriaSeleccionada.toLowerCase() === "todos" ? "Todos los productos" : categoriaSeleccionada;
-  document.getElementById("contador-productos").textContent = 
+  document.getElementById("contador-productos").textContent =
     `${filtrados.length} ${filtrados.length === 1 ? 'producto' : 'productos'}`;
 
   renderizarGrilla(filtrados);
