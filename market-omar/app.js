@@ -2,7 +2,8 @@
 // 1. CONFIGURACIÓN DEL GOOGLE SHEET DE OMAR
 // Reemplaza el ID por el de la hoja de Google Sheets de Omar
 // =========================================================================
-const GOOGLE_SHEET_ID = "https://docs.google.com/spreadsheets/d/1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00/edit?gid=0#gid=0";
+//const GOOGLE_SHEET_ID = "https://docs.google.com/spreadsheets/d/1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00/edit?gid=0#gid=0";
+const GOOGLE_SHEET_ID = "1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00";
 const NOMBRE_HOJA = "Hoja 1"; // O "Inventario" según el nombre de su pestaña
 
 const SHEET_URL = `https://google.com{GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(NOMBRE_HOJA)}`;
