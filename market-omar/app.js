@@ -60,29 +60,39 @@ async function cargarCategoriasDesdeGoogleSheet() {
     const jsonLimpio = JSON.parse(texto.substring(47).slice(0, -2));
     const filas = jsonLimpio.table.rows || [];
 
-    categoriasLista = filas.map(fila => {
+    const todasLasFilas = filas.map(fila => {
       const celdas = fila.c || [];
       const nombre = celdas[0]?.v ? String(celdas[0].v).trim() : "";
       const img = celdas[1]?.v ? String(celdas[1].v).trim() : "";
       return { id: nombre, nombre: nombre, img: img };
     }).filter(c => c.nombre && c.nombre.toLowerCase() !== "nombre");
 
-    // Si Omar aún no agrega una fila llamada "Todos" con su foto en la hoja,
-    // usamos la primera imagen disponible o un ícono neutro para que pueda volver a ver todo.
-    const tieneTodos = categoriasLista.some(c => c.nombre.toLowerCase() === "todos");
-    if (!tieneTodos && categoriasLista.length > 0) {
-      categoriasLista.unshift({
-        id: "Todos",
-        nombre: "Todos",
-        img: categoriasLista[0].img
-      });
+    // 1. Tomar la fila "Logo" y colocarla en el círculo blanco del banner superior
+    const filaLogo = todasLasFilas.find(c => c.nombre.toLowerCase() === "logo");
+    if (filaLogo && filaLogo.img) {
+      const imgLogo = document.getElementById("logo-tienda");
+      const textoFallback = document.getElementById("logo-texto-fallback");
+      if (imgLogo) {
+        imgLogo.src = filaLogo.img;
+        imgLogo.onload = () => {
+          imgLogo.style.display = "block";
+          if (textoFallback) textoFallback.style.display = "none";
+        };
+      }
     }
+
+    // 2. Dejar SOLO las categorías reales (excluyendo "Logo" y "Todos")
+    categoriasLista = todasLasFilas.filter(c => {
+      const lower = c.nombre.toLowerCase();
+      return lower !== "logo" && lower !== "todos";
+    });
 
     renderizarHistorias();
   } catch (error) {
     console.error("Error leyendo pestaña Categorias de Google Sheet:", error);
   }
 }
+
 
 // =========================================================================
 // 4. LECTURA DE PRODUCTOS DESDE "Hoja 1"
@@ -133,7 +143,13 @@ function renderizarHistorias() {
 
   contenedor.querySelectorAll(".historia-item").forEach(btn => {
     btn.addEventListener("click", () => {
-      categoriaSeleccionada = btn.dataset.cat;
+      // Si toca la misma categoría que ya estaba activa, vuelve a mostrar "Todos"
+      if (categoriaSeleccionada.toLowerCase() === btn.dataset.cat.toLowerCase()) {
+        categoriaSeleccionada = "Todos";
+      } else {
+        categoriaSeleccionada = btn.dataset.cat;
+      }
+
       document.querySelectorAll(".historia-item").forEach(el => {
         const esActiva = el.dataset.cat.toLowerCase() === categoriaSeleccionada.toLowerCase();
         el.classList.toggle("active", esActiva);
@@ -145,7 +161,6 @@ function renderizarHistorias() {
 
   setTimeout(actualizarVisibilidadFlecha, 100);
 }
-
 
 function configurarScrollFlecha() {
   const carrusel = document.getElementById("carrusel-categorias");
