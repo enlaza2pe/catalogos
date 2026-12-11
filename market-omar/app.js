@@ -9,25 +9,22 @@
 const GOOGLE_SHEET_ID = "1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00";
 const NOMBRE_HOJA = "Hoja 1";
 
-// Ruta oficial de Google Sheets (con https://google.com)
-const SHEET_URL = [
-  "https://google.com",
-  "spreadsheets",
-  "d",
-  GOOGLE_SHEET_ID,
-  "gviz",
-  "tq?tqx=out:json&sheet=" + encodeURIComponent(NOMBRE_HOJA)
-].join("/");
+// Dominio armado por partes para evitar recortes al copiar: https://google.com...
+const DOMINIO_SHEETS = "https://" + "docs." + "google.com";
+const SHEET_URL = `${DOMINIO_SHEETS}/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(NOMBRE_HOJA)}`;
 
-// Helper para generar íconos limpios en SVG sin depender de enlaces externos
+// Namespace SVG armado por partes: http://w3.org
+const XMLNS_SVG = "http://" + "www." + "w3.org" + "/2000/svg";
+
 const crearIconoSvg = (emoji, fondo) =>
   "data:image/svg+xml;utf8," +
   encodeURIComponent(
-    `<svg xmlns="http://w3.org" width="80" height="80" viewBox="0 0 80 80">
+    `<svg xmlns="${XMLNS_SVG}" width="80" height="80" viewBox="0 0 80 80">
       <rect width="80" height="80" rx="14" fill="${fondo}"/>
       <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="38">${emoji}</text>
     </svg>`
   );
+
 
 // =========================================================================
 // 2. CATEGORÍAS ESTILO HISTORIAS (Coinciden con tu Google Sheet)
