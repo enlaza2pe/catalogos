@@ -12,10 +12,8 @@ const HOJA_CATEGORIAS = "Categorias";
 
 // Dominio armado por partes para evitar recortes al copiar: https://google.com...
 const DOMINIO_SHEETS = "https://" + "docs." + "google.com";
-//const SHEET_URL = `${DOMINIO_SHEETS}/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(NOMBRE_HOJA)}`;
 const URL_PRODUCTOS = `${DOMINIO_SHEETS}/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(HOJA_PRODUCTOS)}`;
 const URL_CATEGORIAS = `${DOMINIO_SHEETS}/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(HOJA_CATEGORIAS)}`;
-
 
 // Solo un respaldo transparente por si falla algún enlace de imagen externa
 const XMLNS_SVG = "http://" + "www." + "w3.org" + "/2000/svg";
@@ -36,6 +34,8 @@ const IMAGEN_GENERICA = "data:image/svg+xml;utf8," + encodeURIComponent(
 let categoriasLista = [];
 let productosInventario = [];
 let categoriaSeleccionada = "Todos";
+const PRODUCTOS_POR_PAGINA = 30;
+let paginaActual = 1;
 let textoBusqueda = "";
 
 // =========================================================================
@@ -44,11 +44,58 @@ let textoBusqueda = "";
 document.addEventListener("DOMContentLoaded", async () => {
   configurarBuscador();
   configurarScrollFlecha();
+  configurarBotonWhatsapp();
   await Promise.all([
     cargarCategoriasDesdeGoogleSheet(),
     cargarProductosDesdeGoogleSheet()
   ]);
 });
+
+function configurarBotonWhatsapp() {
+  const btnWsp = document.getElementById("btn-guardar-wsp");
+  if (!btnWsp) return;
+
+  const urlTienda = "https://" + "enlaza2.pe" + "/index.html?comercio=market-omar";
+  const mensaje = `🛒 *Market Omar - Catálogo en Stock*\nMira los productos disponibles y precios aquí:\n${urlTienda}`;
+
+  const baseWsp = "https://" + "api." + "whatsapp.com" + "/send?text=";
+  btnWsp.href = baseWsp + encodeURIComponent(mensaje);
+}
+
+
+function renderizarGrilla(lista) {
+  const grid = document.getElementById("grid-productos");
+  if (!grid) return;
+
+  if (!lista || lista.length === 0) {
+    grid.innerHTML = `<p class="estado-mensaje">No encontramos productos con ese filtro.</p>`;
+    notificarAlturaPadre();
+    return;
+  }
+
+  grid.innerHTML = lista.map(prod => {
+    const hayStock = prod.stock > 0;
+    const textoStock = hayStock ? `En stock: ${prod.stock} unid.` : "Agotado";
+    const claseStock = hayStock ? "stock-disponible" : "stock-agotado";
+    const precioFormateado = `S/ ${Number(prod.precio || 0).toFixed(2)}`;
+
+    return `
+      <article class="producto-card">
+        <div class="producto-img-wrap">
+          <img src="${prod.imagen}" alt="${prod.nombre}" loading="lazy" onerror="this.src=IMAGEN_GENERICA">
+        </div>
+        <div class="producto-info">
+          <h4 class="producto-nombre" title="${prod.nombre}">${prod.nombre}</h4>
+          <div class="producto-precio">${precioFormateado}</div>
+          <span class="stock-badge ${claseStock}">${textoStock}</span>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  notificarAlturaPadre();
+}
+
 
 // =========================================================================
 // 3. LECTURA DE CATEGORÍAS E IMÁGENES DIRECTO DESDE LA PESTAÑA "Categorias"
@@ -224,51 +271,65 @@ function configurarBuscador() {
 }
 
 
-function aplicarFiltros() {
+function aplicarFiltros(resetearPagina = true) {
+  if (resetearPagina) {
+    paginaActual = 1;
+  }
+
   const filtrados = productosInventario.filter(prod => {
-    const coincideCat = categoriaSeleccionada.toLowerCase() === "todos" ||
-      prod.categoria.toLowerCase() === categoriaSeleccionada.toLowerCase();
-    const coincideTexto = !textoBusqueda ||
-      prod.nombre.toLowerCase().includes(textoBusqueda);
+    const coincideCat = categoriaSeleccionada.toLowerCase() === "todos" || 
+                        prod.categoria.toLowerCase() === categoriaSeleccionada.toLowerCase();
+    const coincideTexto = !textoBusqueda || 
+                          prod.nombre.toLowerCase().includes(textoBusqueda);
     return coincideCat && coincideTexto;
   });
 
-  document.getElementById("subtitulo-filtro").textContent =
+  document.getElementById("subtitulo-filtro").textContent = 
     categoriaSeleccionada.toLowerCase() === "todos" ? "Todos los productos" : categoriaSeleccionada;
-  document.getElementById("contador-productos").textContent =
+  document.getElementById("contador-productos").textContent = 
     `${filtrados.length} ${filtrados.length === 1 ? 'producto' : 'productos'}`;
 
-  renderizarGrilla(filtrados);
+  // Calcular corte de 30 productos por página
+  const totalPaginas = Math.ceil(filtrados.length / PRODUCTOS_POR_PAGINA);
+  if (paginaActual > totalPaginas) paginaActual = totalPaginas || 1;
+
+  const inicio = (paginaActual - 1) * PRODUCTOS_POR_PAGINA;
+  const fin = inicio + PRODUCTOS_POR_PAGINA;
+  const productosPagina = filtrados.slice(inicio, fin);
+
+  renderizarGrilla(productosPagina);
+  renderizarPaginacion(totalPaginas);
 }
 
-function renderizarGrilla(lista) {
-  const grid = document.getElementById("grid-productos");
+function renderizarPaginacion(totalPaginas) {
+  const nav = document.getElementById("paginacion-catalogo");
+  if (!nav) return;
 
-  if (lista.length === 0) {
-    grid.innerHTML = `<p class="estado-mensaje">No encontramos productos con ese filtro.</p>`;
+  // Si hay 30 productos o menos, oculta los botones de paginación
+  if (totalPaginas <= 1) {
+    nav.innerHTML = "";
     notificarAlturaPadre();
     return;
   }
 
-  grid.innerHTML = lista.map(prod => {
-    const hayStock = prod.stock > 0;
-    const textoStock = hayStock ? `En stock: ${prod.stock} unid.` : "Agotado";
-    const claseStock = hayStock ? "stock-disponible" : "stock-agotado";
-    const precioFormateado = `S/ ${prod.precio.toFixed(2)}`;
+  let html = `<button type="button" class="pag-btn" data-pag="${paginaActual - 1}" ${paginaActual === 1 ? "disabled" : ""}>‹ Ant.</button>`;
 
-    return `
-      <article class="producto-card">
-        <div class="producto-img-wrap">
-          <img src="${prod.imagen}" alt="${prod.nombre}" loading="lazy" onerror="this.src=IMAGEN_GENERICA">
-        </div>
-        <div class="producto-info">
-          <h4 class="producto-nombre" title="${prod.nombre}">${prod.nombre}</h4>
-          <div class="producto-precio">${precioFormateado}</div>
-          <span class="stock-badge ${claseStock}">${textoStock}</span>
-        </div>
-      </article>
-    `;
-  }).join("");
+  for (let i = 1; i <= totalPaginas; i++) {
+    html += `<button type="button" class="pag-btn ${i === paginaActual ? "active" : ""}" data-pag="${i}">${i}</button>`;
+  }
+
+  html += `<button type="button" class="pag-btn" data-pag="${paginaActual + 1}" ${paginaActual === totalPaginas ? "disabled" : ""}>Sig. ›</button>`;
+
+  nav.innerHTML = html;
+
+  nav.querySelectorAll(".pag-btn:not(:disabled)").forEach(btn => {
+    btn.addEventListener("click", () => {
+      paginaActual = parseInt(btn.dataset.pag, 10);
+      aplicarFiltros(false);
+      // Subir suavemente al inicio de los productos al cambiar de página
+      document.getElementById("input-busqueda")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  });
 
   notificarAlturaPadre();
 }
