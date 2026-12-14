@@ -237,6 +237,97 @@ body {
   font-weight: 600;
 }
 
+/* =========================================================
+   2. LISTA DE PRODUCTOS EN 1 COLUMNA (TARJETA HORIZONTAL)
+   ========================================================= */
+.productos-grid.productos-lista-1col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Tarjeta individual: Imagen izquierda + Detalles derecha */
+.productos-lista-1col .producto-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  text-align: left;
+}
+
+/* Contenedor de imagen (mantiene tu estilo limpio) */
+.productos-lista-1col .producto-img-wrap {
+  width: 92px;
+  height: 92px;
+  min-width: 92px;
+  border-radius: 10px;
+  background: #f9fafb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 6px;
+}
+
+.productos-lista-1col .producto-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Columna derecha de textos */
+.productos-lista-1col .producto-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0; /* Evita desbordes de texto */
+}
+
+/* Título del producto */
+.productos-lista-1col .producto-titulo {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1f2937;
+  line-height: 1.25;
+  margin: 0;
+}
+
+/* Precio Unitario en Azul Sobrio */
+.productos-lista-1col .precio-unitario-azul {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #316fb5; /* Azul sobrio legible */
+  margin: 0;
+}
+
+/* Contenedor de precios promocionales apilados */
+.productos-lista-1col .promos-apiladas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+/* Cada línea de promoción en Rojo Bold Negrita */
+.productos-lista-1col .precio-promo-rojo {
+  display: inline-block;
+  width: fit-content;
+  font-size: 0.86rem;
+  font-weight: 800; /* Bold negrita */
+  color: #ec1c24/* #fef2f2*/;   /* Rojo intenso */
+  background: white ;
+  border: 1px solid #fecaca;
+  padding: 3px 8px;
+  border-radius: 6px;
+  line-height: 1.2;
+}
+
 /* GRILLA DE PRODUCTOS: 2 COLUMNAS EN MOBILE, 4 EN DESKTOP */
 .productos-grid {
   display: grid;
@@ -433,6 +524,95 @@ body {
   opacity: 0.9;
 }
 
+
+/* =========================================================
+   1. FILA DE 2 BOTONES: COMPARTIR (AZUL) Y CONSULTAR (VERDE)
+   ========================================================= */
+.acciones-wsp-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+/* Ajuste para que ambas tarjetas encajen lado a lado sin desbordar */
+.acciones-wsp-row .card-guardar-wsp {
+  margin-bottom: 0;
+  padding: 12px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border-radius: 14px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.acciones-wsp-row .card-guardar-wsp:active {
+  transform: scale(0.98);
+}
+
+.acciones-wsp-row .card-wsp-izq {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acciones-wsp-row .card-wsp-titulo {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.15;
+  display: block;
+}
+
+.acciones-wsp-row .card-wsp-sub {
+  font-size: 0.72rem;
+  opacity: 0.9;
+  display: block;
+  margin-top: 2px;
+}
+
+/* Botón 1: Azul Sobrio (Compartir Market Omar) */
+.btn-azul-sobrio {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  color: #ffffff !important;
+  border: 1px solid #1d4ed8;
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.18);
+}
+
+.btn-azul-sobrio .card-wsp-icon {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  padding: 7px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Botón 2: Verde WhatsApp (Consultar) */
+.btn-verde-wsp {
+  background: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
+  color: #ffffff !important;
+  border: 1px solid #16a34a;
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.18);
+}
+
+.btn-verde-wsp .card-wsp-icon {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  padding: 7px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* En pantallas muy angostas (menos de 360px), apila los 2 botones */
+@media (max-width: 360px) {
+  .acciones-wsp-row {
+    grid-template-columns: 1fr;
+  }
+}
 
 
 @media (min-width: 768px) {

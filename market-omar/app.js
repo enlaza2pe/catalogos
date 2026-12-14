@@ -6,9 +6,11 @@
 // =========================================================================
 // 1. CONFIGURACIÓN DEL GOOGLE SHEET DE OMAR
 // =========================================================================
-const GOOGLE_SHEET_ID = "1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00";
-const HOJA_PRODUCTOS = "Hoja 1";
+//const GOOGLE_SHEET_ID = "1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00";
+const GOOGLE_SHEET_ID = "1Upy9h5OUventc1DiStc6BGG2E4zHO2C2i_5Xx1kH60A";
+const HOJA_PRODUCTOS = "Catalogo_Final"; // Asegúrate de que coincida con el nombre de tu pestaña
 const HOJA_CATEGORIAS = "Categorias";
+const NUMERO_WSP_OMAR = "51999888777"; // <-- REEMPLAZA CON EL NÚMERO REAL DE OMAR (con 51 adelante)
 
 // Dominio armado por partes para evitar recortes al copiar: https://google.com...
 const DOMINIO_SHEETS = "https://" + "docs." + "google.com";
@@ -18,18 +20,8 @@ const URL_CATEGORIAS = `${DOMINIO_SHEETS}/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz
 // Solo un respaldo transparente por si falla algún enlace de imagen externa
 const XMLNS_SVG = "http://" + "www." + "w3.org" + "/2000/svg";
 
-const crearIconoSvg = (emoji, fondo) =>
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(
-    `<svg xmlns="${XMLNS_SVG}" width="80" height="80" viewBox="0 0 80 80">
-      <rect width="80" height="80" rx="20" fill="${fondo}"/>
-      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="38">${emoji}</text>
-    </svg>`
-  );
-
-const IMAGEN_GENERICA = "data:image/svg+xml;utf8," + encodeURIComponent(
-  `<svg xmlns="${XMLNS_SVG}" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="20" fill="#F3F4F6"/></svg>`
-);
+const crearIconoSvg = (emoji, fondo) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="${XMLNS_SVG}" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="20" fill="${fondo}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="38">${emoji}</text></svg>`);
+const IMAGEN_GENERICA = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="${XMLNS_SVG}" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="20" fill="#F3F4F6"/></svg>`);
 
 let categoriasLista = [];
 let productosInventario = [];
@@ -52,16 +44,22 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 function configurarBotonWhatsapp() {
-  const btnWsp = document.getElementById("btn-guardar-wsp");
-  if (!btnWsp) return;
-
   const urlTienda = "https://" + "enlaza2.pe" + "/index.html?comercio=market-omar";
-  const mensaje = `🛒 *Market Omar - Catálogo en Stock*\nMira los productos disponibles y precios aquí:\n${urlTienda}`;
 
-  const baseWsp = "https://" + "api." + "whatsapp.com" + "/send?text=";
-  btnWsp.href = baseWsp + encodeURIComponent(mensaje);
+  // 1. Botón Azul: Compartir / Guardar Market Omar
+  const btnCompartir = document.getElementById("btn-guardar-wsp");
+  if (btnCompartir) {
+    const mensajeCompartir = `🛒 *Market Omar - Catálogo de Ofertas*\nMira los productos disponibles y precios por mayor aquí:\n${urlTienda}`;
+    btnCompartir.href = "https://" + "api." + "whatsapp.com" + "/send?text=" + encodeURIComponent(mensajeCompartir);
+  }
+
+  // 2. Botón Verde: Consultar directo a Omar
+  const btnConsultar = document.getElementById("btn-consultar-wsp");
+  if (btnConsultar) {
+    const mensajeConsulta = `Hola Market Omar, vi su catálogo virtual y quisiera hacer una consulta 😊`;
+    btnConsultar.href = `https://wa.me{NUMERO_WSP_OMAR}?text=${encodeURIComponent(mensajeConsulta)}`;
+  }
 }
-
 
 function renderizarGrilla(lista) {
   const grid = document.getElementById("grid-productos");
@@ -69,31 +67,39 @@ function renderizarGrilla(lista) {
 
   if (!lista || lista.length === 0) {
     grid.innerHTML = `<p class="estado-mensaje">No encontramos productos con ese filtro.</p>`;
-    notificarAlturaPadre();
+    if (typeof notificarAlturaPadre === "function") notificarAlturaPadre();
     return;
   }
 
   grid.innerHTML = lista.map(prod => {
-    const hayStock = prod.stock > 0;
-    const textoStock = hayStock ? `En stock: ${prod.stock} unid.` : "Agotado";
-    const claseStock = hayStock ? "stock-disponible" : "stock-agotado";
-    const precioFormateado = `S/ ${Number(prod.precio || 0).toFixed(2)}`;
+    const precioUnitFormateado = `Precio: S/ ${Number(prod.precio_unitario || 0).toFixed(2)}`;
+
+    // Separa si hay varias promociones unidas por " | " y las apila en rojo negrita
+    const listaPromos = prod.precio_paquete
+      ? prod.precio_paquete.split("|").map(p => p.trim()).filter(Boolean)
+      : [];
+
+    const htmlPromos = listaPromos.length > 0
+      ? `<div class="promos-apiladas">
+           ${listaPromos.map(promo => `<span class="precio-promo-rojo">${promo}</span>`).join("")}
+         </div>`
+      : "";
 
     return `
       <article class="producto-card">
         <div class="producto-img-wrap">
-          <img src="${prod.imagen}" alt="${prod.nombre}" loading="lazy" onerror="this.src=IMAGEN_GENERICA">
+          <img src="${prod.imagen}" alt="${prod.nombre}" loading="lazy" onerror="this.src='${IMAGEN_GENERICA}'">
         </div>
         <div class="producto-info">
-          <h4 class="producto-nombre" title="${prod.nombre}">${prod.nombre}</h4>
-          <div class="producto-precio">${precioFormateado}</div>
-          <span class="stock-badge ${claseStock}">${textoStock}</span>
+          <h4 class="producto-titulo" title="${prod.nombre}">${prod.nombre}</h4>
+          <p class="precio-unitario-azul">${precioUnitFormateado}</p>
+          ${htmlPromos}
         </div>
       </article>
     `;
   }).join("");
 
-  notificarAlturaPadre();
+  if (typeof notificarAlturaPadre === "function") notificarAlturaPadre();
 }
 
 
@@ -114,7 +120,6 @@ async function cargarCategoriasDesdeGoogleSheet() {
       return { id: nombre, nombre: nombre, img: img };
     }).filter(c => c.nombre && c.nombre.toLowerCase() !== "nombre");
 
-    // 1. Tomar la fila "Logo" y colocarla en el círculo blanco del banner superior
     const filaLogo = todasLasFilas.find(c => c.nombre.toLowerCase() === "logo");
     if (filaLogo && filaLogo.img) {
       const imgLogo = document.getElementById("logo-tienda");
@@ -128,12 +133,10 @@ async function cargarCategoriasDesdeGoogleSheet() {
       }
     }
 
-    // 2. Dejar SOLO las categorías reales (excluyendo "Logo" y "Todos")
     categoriasLista = todasLasFilas.filter(c => {
       const lower = c.nombre.toLowerCase();
       return lower !== "logo" && lower !== "todos";
     });
-
     renderizarHistorias();
   } catch (error) {
     console.error("Error leyendo pestaña Categorias de Google Sheet:", error);
@@ -156,8 +159,8 @@ async function cargarProductosDesdeGoogleSheet() {
       return {
         categoria: celdas[0]?.v ? String(celdas[0].v).trim() : "",
         nombre: celdas[1]?.v ? String(celdas[1].v).trim() : "",
-        precio: celdas[2]?.v ? parseFloat(celdas[2].v) : 0,
-        stock: celdas[3]?.v !== null && celdas[3]?.v !== undefined ? parseInt(celdas[3].v, 10) : 0,
+        precio_unitario: celdas[2]?.v ? parseFloat(celdas[2].v) : 0,
+        precio_paquete: celdas[3]?.v ? String(celdas[3].v).trim() : "",
         imagen: celdas[4]?.v ? String(celdas[4].v).trim() : IMAGEN_GENERICA
       };
     }).filter(p => p.nombre && p.nombre.toLowerCase() !== "nombre");
@@ -165,8 +168,7 @@ async function cargarProductosDesdeGoogleSheet() {
     aplicarFiltros();
   } catch (error) {
     console.error("Error leyendo productos de Google Sheet:", error);
-    document.getElementById("grid-productos").innerHTML =
-      `<p class="estado-mensaje">No se pudo cargar el inventario en este momento.</p>`;
+    document.getElementById("grid-productos").innerHTML = `<p class="estado-mensaje">No se pudo cargar el inventario en este momento.</p>`;
   }
 }
 
@@ -277,16 +279,16 @@ function aplicarFiltros(resetearPagina = true) {
   }
 
   const filtrados = productosInventario.filter(prod => {
-    const coincideCat = categoriaSeleccionada.toLowerCase() === "todos" || 
-                        prod.categoria.toLowerCase() === categoriaSeleccionada.toLowerCase();
-    const coincideTexto = !textoBusqueda || 
-                          prod.nombre.toLowerCase().includes(textoBusqueda);
+    const coincideCat = categoriaSeleccionada.toLowerCase() === "todos" ||
+      prod.categoria.toLowerCase() === categoriaSeleccionada.toLowerCase();
+    const coincideTexto = !textoBusqueda ||
+      prod.nombre.toLowerCase().includes(textoBusqueda);
     return coincideCat && coincideTexto;
   });
 
-  document.getElementById("subtitulo-filtro").textContent = 
+  document.getElementById("subtitulo-filtro").textContent =
     categoriaSeleccionada.toLowerCase() === "todos" ? "Todos los productos" : categoriaSeleccionada;
-  document.getElementById("contador-productos").textContent = 
+  document.getElementById("contador-productos").textContent =
     `${filtrados.length} ${filtrados.length === 1 ? 'producto' : 'productos'}`;
 
   // Calcular corte de 30 productos por página
