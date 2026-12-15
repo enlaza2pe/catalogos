@@ -5,12 +5,11 @@
 //const GOOGLE_SHEET_ID = "https://docs.google.com/spreadsheets/d/1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00/edit?gid=0#gid=0";
 // =========================================================================
 // 1. CONFIGURACIÓN DEL GOOGLE SHEET DE OMAR
-// =========================================================================
-//const GOOGLE_SHEET_ID = "1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00";
-const GOOGLE_SHEET_ID = "1Upy9h5OUventc1DiStc6BGG2E4zHO2C2i_5Xx1kH60A";
+// ========================================================================= 
+const GOOGLE_SHEET_ID = "1EbJzW6Wvo_LR_fFXc1zuw4d4YokZjOHwcaOcObR-SP8";
 const HOJA_PRODUCTOS = "Catalogo_Final"; // Asegúrate de que coincida con el nombre de tu pestaña
 const HOJA_CATEGORIAS = "Categorias";
-const NUMERO_WSP_OMAR = "51999888777"; // <-- REEMPLAZA CON EL NÚMERO REAL DE OMAR (con 51 adelante)
+const NUMERO_WSP_OMAR = "979980120"; // <-- REEMPLAZA CON EL NÚMERO REAL DE OMAR (con 51 adelante)
 
 // Dominio armado por partes para evitar recortes al copiar: https://google.com...
 const DOMINIO_SHEETS = "https://" + "docs." + "google.com";
@@ -56,8 +55,8 @@ function configurarBotonWhatsapp() {
   // 2. Botón Verde: Consultar directo a Omar
   const btnConsultar = document.getElementById("btn-consultar-wsp");
   if (btnConsultar) {
-    const mensajeConsulta = `Hola Market Omar, vi su catálogo virtual y quisiera hacer una consulta 😊`;
-    btnConsultar.href = `https://wa.me{NUMERO_WSP_OMAR}?text=${encodeURIComponent(mensajeConsulta)}`;
+    const mensajeConsulta = `Hola Market Omar, vi su catálogo web y quisiera hacer una consulta 😊`;
+    btnConsultar.href = `https://wa.me/${NUMERO_WSP_OMAR}?text=${encodeURIComponent(mensajeConsulta)}`;
   }
 }
 
@@ -72,7 +71,7 @@ function renderizarGrilla(lista) {
   }
 
   grid.innerHTML = lista.map(prod => {
-    const precioUnitFormateado = `Precio: S/ ${Number(prod.precio_unitario || 0).toFixed(2)}`;
+    const precioUnitFormateado = `S/ ${Number(prod.precio_unitario || 0).toFixed(2)}`;
 
     // Separa si hay varias promociones unidas por " | " y las apila en rojo negrita
     const listaPromos = prod.precio_paquete
@@ -92,8 +91,8 @@ function renderizarGrilla(lista) {
         </div>
         <div class="producto-info">
           <h4 class="producto-titulo" title="${prod.nombre}">${prod.nombre}</h4>
-          <p class="precio-unitario-azul">${precioUnitFormateado}</p>
           ${htmlPromos}
+          <p class="precio-unitario-azul">${precioUnitFormateado} UN</p>
         </div>
       </article>
     `;
