@@ -56,7 +56,7 @@ function configurarBotonWhatsapp() {
   const btnConsultar = document.getElementById("btn-consultar-wsp");
   if (btnConsultar) {
     const mensajeConsulta = `Hola Market Omar, vi su catálogo web y quisiera hacer una consulta 😊`;
-    btnConsultar.href = `https://wa.me/${NUMERO_WSP_OMAR}?text=${encodeURIComponent(mensajeConsulta)}`;
+    btnConsultar.href = `https://wa.me/${NUMERO_WSP_OMAR}?text=${encodeURIComponent(mensajeConsulta)}`; 
   }
 }
 
@@ -108,7 +108,8 @@ function renderizarGrilla(lista) {
 async function cargarCategoriasDesdeGoogleSheet() {
   try {
     const respuesta = await fetch(URL_CATEGORIAS);
-    const texto = await respuesta.text();
+    //const texto = await respuesta.text();
+    const texto = await fetchTextoConCache("omar_cat_v1", URL_CATEGORIAS);
     const jsonLimpio = JSON.parse(texto.substring(47).slice(0, -2));
     const filas = jsonLimpio.table.rows || [];
 
@@ -149,7 +150,8 @@ async function cargarCategoriasDesdeGoogleSheet() {
 async function cargarProductosDesdeGoogleSheet() {
   try {
     const respuesta = await fetch(URL_PRODUCTOS);
-    const texto = await respuesta.text();
+    //const texto = await respuesta.text();
+    const texto = await fetchTextoConCache("omar_prod_v1", URL_PRODUCTOS);
     const jsonLimpio = JSON.parse(texto.substring(47).slice(0, -2));
     const filas = jsonLimpio.table.rows || [];
 
@@ -350,4 +352,17 @@ window.addEventListener("load", notificarAlturaPadre);
 window.addEventListener("resize", notificarAlturaPadre);
 if ("ResizeObserver" in window) {
   new ResizeObserver(notificarAlturaPadre).observe(document.body);
+}
+
+
+/*helper de 10 líneas en localStorage*/
+const CACHE_TTL_MS = 15 * 60 * 1000;
+async function fetchTextoConCache(clave, url) {
+  const guardado = JSON.parse(localStorage.getItem(clave) || "null");
+  if (guardado && Date.now() - guardado.ts < CACHE_TTL_MS) return guardado.texto;
+  const texto = await (await fetch(url)).text();
+  try {
+    localStorage.setItem(clave, JSON.stringify({ ts: Date.now(), texto }));
+  } catch (e) {}
+  return texto;
 }
