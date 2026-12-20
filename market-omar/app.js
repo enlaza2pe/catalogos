@@ -53,7 +53,7 @@ function configurarBotonWhatsapp() {
   const btnConsultar = document.getElementById("btn-consultar-wsp");
   if (btnConsultar) {
     const mensajeConsulta = `Hola Market Omar, vi su catálogo web y quisiera hacer una consulta 😊`;
-    btnConsultar.href = `https://wa.me/${NUMERO_WSP_OMAR}?text=${encodeURIComponent(mensajeConsulta)}`; 
+    btnConsultar.href = `https://wa.me/${NUMERO_WSP_OMAR}?text=${encodeURIComponent(mensajeConsulta)}`;
   }
 }
 
@@ -204,6 +204,19 @@ async function cargarProductosDesdeGoogleSheet() {
 // =========================================================================
 function renderizarHistorias() {
   const contenedor = document.getElementById("carrusel-categorias");
+  if (!contenedor) return;
+
+  const seccionCat = contenedor.closest(".seccion-bloque");
+  if (categoriasLista.length <= 1) {
+    if (seccionCat) seccionCat.style.display = "none";
+    if (categoriaSeleccionada.toLowerCase() !== "todos") {
+      categoriaSeleccionada = "Todos";
+      aplicarFiltros();
+    }
+    return;
+  }
+  if (seccionCat) seccionCat.style.display = "";
+
   contenedor.innerHTML = categoriasLista.map(cat => `
     <button type="button" 
             class="historia-item ${cat.id.toLowerCase() === categoriaSeleccionada.toLowerCase() ? 'active' : ''}" 
@@ -211,7 +224,7 @@ function renderizarHistorias() {
             role="tab"
             aria-selected="${cat.id.toLowerCase() === categoriaSeleccionada.toLowerCase()}">
       <div class="historia-thumb">
-        <img src="${cat.img}" alt="${cat.nombre}" loading="lazy" onerror="this.src=IMAGEN_GENERICA">
+        <img src="${cat.img}" alt="${cat.nombre}" loading="lazy" onerror="this.src='${IMAGEN_GENERICA}'">
       </div>
       <span class="historia-label">${cat.nombre}</span>
     </button>
@@ -242,9 +255,9 @@ function renderizarHistorias() {
     });
   });
 
-
   setTimeout(actualizarVisibilidadFlecha, 100);
 }
+
 
 function configurarScrollFlecha() {
   const carrusel = document.getElementById("carrusel-categorias");
@@ -313,8 +326,9 @@ function aplicarFiltros(resetearPagina = true) {
     return coincideCat && coincideTexto;
   });
 
-  document.getElementById("subtitulo-filtro").textContent =
-    categoriaSeleccionada.toLowerCase() === "todos" ? "Todos los productos" : categoriaSeleccionada;
+  document.getElementById("subtitulo-filtro").textContent = categoriaSeleccionada.toLowerCase() === "todos" ? "Ofertas Navidad y Año Nuevo"
+      : categoriaSeleccionada;
+
   document.getElementById("contador-productos").textContent =
     `${filtrados.length} ${filtrados.length === 1 ? 'producto' : 'productos'}`;
 
@@ -389,6 +403,6 @@ async function fetchTextoConCache(clave, url) {
   const texto = await (await fetch(url)).text();
   try {
     localStorage.setItem(clave, JSON.stringify({ ts: Date.now(), texto }));
-  } catch (e) {}
+  } catch (e) { }
   return texto;
 }
