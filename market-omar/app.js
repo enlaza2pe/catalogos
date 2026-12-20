@@ -3,10 +3,7 @@
 // Reemplaza el ID por el de la hoja de Google Sheets de Omar
 // =========================================================================
 //const GOOGLE_SHEET_ID = "https://docs.google.com/spreadsheets/d/1iSrFJMx8mYQo9Hmo85-TfF7CuAV2A-ENDG0hQ_V3M00/edit?gid=0#gid=0";
-// =========================================================================
-// 1. CONFIGURACIÓN DEL GOOGLE SHEET DE OMAR
-// ========================================================================= 
-const GOOGLE_SHEET_ID = "1EbJzW6Wvo_LR_fFXc1zuw4d4YokZjOHwcaOcObR-SP8";
+const GOOGLE_SHEET_ID = "1Upy9h5OUventc1DiStc6BGG2E4zHO2C2i_5Xx1kH60A";
 const HOJA_PRODUCTOS = "Catalogo_Final"; // Asegúrate de que coincida con el nombre de tu pestaña
 const HOJA_CATEGORIAS = "Categorias";
 const NUMERO_WSP_OMAR = "979980120"; // <-- REEMPLAZA CON EL NÚMERO REAL DE OMAR (con 51 adelante)
@@ -71,29 +68,40 @@ function renderizarGrilla(lista) {
   }
 
   grid.innerHTML = lista.map(prod => {
-    const precioUnitFormateado = `S/ ${Number(prod.precio_unitario || 0).toFixed(2)}`;
+    const unitTexto = formatearSoles(prod.precio_unitario);
+    const tienePromo = prod.cantidad > 0 && prod.precio_mayorista > 0;
+    const etiquetaGrupo = prod.cantidad >= 6 ? `Caja x ${prod.cantidad}` : `Pack x ${prod.cantidad}`;
 
-    // Separa si hay varias promociones unidas por " | " y las apila en rojo negrita
-    const listaPromos = prod.precio_paquete
-      ? prod.precio_paquete.split("|").map(p => p.trim()).filter(Boolean)
-      : [];
-
-    const htmlPromos = listaPromos.length > 0
-      ? `<div class="promos-apiladas">
-           ${listaPromos.map(promo => `<span class="precio-promo-rojo">${promo}</span>`).join("")}
-         </div>`
-      : "";
+    const bloquePrecios = tienePromo
+      ? `
+        <div class="precio-fila">
+          <div class="precio-unit-col">
+            <span class="precio-unit-label">Unit.</span>
+            <strong class="precio-unit-valor">${unitTexto}</strong>
+          </div>
+          <div class="precio-may-box">
+            <span class="precio-may-label">MAYORISTA</span>
+            <strong class="precio-may-valor">${formatearSoles(prod.precio_mayorista)} c/u</strong>
+          </div>
+        </div>
+        <div class="precio-caja-pill">${etiquetaGrupo}: ${formatearSoles(prod.precio_caja)}</div>
+      `
+      : `
+        <div class="precio-fila">
+          <div class="precio-unit-col">
+            <span class="precio-unit-label">Unit.</span>
+            <strong class="precio-unit-valor">${unitTexto}</strong>
+          </div>
+        </div>
+      `;
 
     return `
       <article class="producto-card">
         <div class="producto-img-wrap">
           <img src="${prod.imagen}" alt="${prod.nombre}" loading="lazy" onerror="this.src='${IMAGEN_GENERICA}'">
         </div>
-        <div class="producto-info">
-          <h4 class="producto-titulo" title="${prod.nombre}">${prod.nombre}</h4>
-          ${htmlPromos}
-          <p class="precio-unitario-azul">${precioUnitFormateado} UN</p>
-        </div>
+        <h4 class="producto-titulo" title="${prod.nombre}">${prod.nombre}</h4>
+        ${bloquePrecios}
       </article>
     `;
   }).join("");
@@ -101,6 +109,16 @@ function renderizarGrilla(lista) {
   if (typeof notificarAlturaPadre === "function") notificarAlturaPadre();
 }
 
+function leerNumeroCelda(celda) {
+  if (!celda || celda.v === null || celda.v === undefined || celda.v === "") return 0;
+  const num = Number(String(celda.v).replace(/[^\d.-]/g, ""));
+  return Number.isFinite(num) ? num : 0;
+}
+
+function formatearSoles(valor) {
+  const num = Number(valor || 0);
+  return `S/ ${num.toFixed(2)}`;
+}
 
 // =========================================================================
 // 3. LECTURA DE CATEGORÍAS E IMÁGENES DIRECTO DESDE LA PESTAÑA "Categorias"
@@ -109,7 +127,7 @@ async function cargarCategoriasDesdeGoogleSheet() {
   try {
     const respuesta = await fetch(URL_CATEGORIAS);
     //const texto = await respuesta.text();
-    const texto = await fetchTextoConCache("omar_cat_v1", URL_CATEGORIAS);
+    const texto = await fetchTextoConCache("omar_cat_v4", URL_CATEGORIAS);
     const jsonLimpio = JSON.parse(texto.substring(47).slice(0, -2));
     const filas = jsonLimpio.table.rows || [];
 
@@ -149,27 +167,35 @@ async function cargarCategoriasDesdeGoogleSheet() {
 // =========================================================================
 async function cargarProductosDesdeGoogleSheet() {
   try {
-    const respuesta = await fetch(URL_PRODUCTOS);
-    //const texto = await respuesta.text();
     const texto = await fetchTextoConCache("omar_prod_v1", URL_PRODUCTOS);
     const jsonLimpio = JSON.parse(texto.substring(47).slice(0, -2));
     const filas = jsonLimpio.table.rows || [];
 
     productosInventario = filas.map(fila => {
       const celdas = fila.c || [];
+      const cantidad = leerNumeroCelda(celdas[3]);
+      const precioMayorista = leerNumeroCelda(celdas[4]);
+      const precioCajaRaw = leerNumeroCelda(celdas[5]);
+      const precioCaja = precioCajaRaw > 0
+        ? precioCajaRaw
+        : (cantidad > 0 && precioMayorista > 0 ? cantidad * precioMayorista : 0);
+
       return {
         categoria: celdas[0]?.v ? String(celdas[0].v).trim() : "",
         nombre: celdas[1]?.v ? String(celdas[1].v).trim() : "",
-        precio_unitario: celdas[2]?.v ? parseFloat(celdas[2].v) : 0,
-        precio_paquete: celdas[3]?.v ? String(celdas[3].v).trim() : "",
-        imagen: celdas[4]?.v ? String(celdas[4].v).trim() : IMAGEN_GENERICA
+        precio_unitario: leerNumeroCelda(celdas[2]),
+        cantidad,
+        precio_mayorista: precioMayorista,
+        precio_caja: precioCaja,
+        imagen: celdas[6]?.v ? String(celdas[6].v).trim() : IMAGEN_GENERICA
       };
     }).filter(p => p.nombre && p.nombre.toLowerCase() !== "nombre");
 
     aplicarFiltros();
   } catch (error) {
     console.error("Error leyendo productos de Google Sheet:", error);
-    document.getElementById("grid-productos").innerHTML = `<p class="estado-mensaje">No se pudo cargar el inventario en este momento.</p>`;
+    document.getElementById("grid-productos").innerHTML =
+      `<p class="estado-mensaje">No se pudo cargar el inventario en este momento.</p>`;
   }
 }
 

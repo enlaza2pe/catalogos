@@ -291,11 +291,85 @@ body {
 
 /* Título del producto */
 .productos-lista-1col .producto-titulo {
-  font-size: 0.97rem;
+  /*font-size: 0.97rem;
   font-weight: 600;
   color: #1f2937;
   line-height: 1.25;
-  margin: 0;
+  margin: 0;*/
+    margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #1f2421;
+  min-height: 2.4em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.precio-fila {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.precio-unit-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+  color: #2b2d2f;
+}
+
+.precio-unit-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.precio-unit-valor {
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+
+.precio-may-box {
+  flex: 1;
+  background: #a51c24;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.precio-may-label {
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+
+.precio-may-valor {
+  font-size: 0.86rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.precio-caja-pill {
+  width: 100%;
+  background: #144d38;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 /* Precio Unitario en Azul Sobrio */
@@ -631,14 +705,15 @@ body {
 
 /* TARJETA DE PRODUCTO */
 .producto-card {
-  background: #ffffff;
-  border: 1px solid var(--borde-suave);
-  border-radius: 14px;
-  padding: 10px;
+  background: #f5f5f3;
+  border-radius: 16px;
+  padding: 12px 10px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
   display: flex;
-  gap: 10px;
+  flex-direction: column;
   align-items: center;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  text-align: center;
+  gap: 8px;
 }
 
 @media (min-width: 768px) {
@@ -650,15 +725,17 @@ body {
 }
 
 .producto-img-wrap {
-  width: 68px;
-  height: 82px;
-  min-width: 68px;
+  width: 100%;
+  height: 130px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f9fafb;
-  border-radius: 10px;
-  padding: 4px;
+}
+
+.producto-img-wrap img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 /* =========================================================================
@@ -806,4 +883,17 @@ body {
   padding: 32px 16px;
   color: var(--texto-gris);
   font-size: 14px;
+}
+
+.productos-revista-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .productos-revista-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
 }
